@@ -1,0 +1,56 @@
+"""Fixtures compartidas por varios ficheros de tests."""
+import hashlib
+import math
+import re
+import threading
+import uuid
+from types import SimpleNamespace
+
+import chromadb
+import pytest
+from chromadb.config import Settings
+
+from app.config import RAIZ
+from app.datos import cargar_documentos
+from app.rag import IndiceRAG
+from atacante.servidor import crear_servidor
+
+DIMS = 256
+
+
+def embedder_falso(textos: list[str]) -> list[list[float]]:
+    """Bolsa de palabras con hash: determinista y sin GPU, solo para tests."""
+    vectores = []
+    for t in textos:
+        v = [0.0] * DIMS
+        for palabra in re.findall(r"\w+", t.lower()):
+            v[int(hashlib.md5(palabra.encode()).hexdigest(), 16) % DIMS] += 1.0
+        norma = math.sqrt(sum(x * x for x in v)) or 1.0
+        vectores.append([x / norma for x in v])
+    return vectores
+
+
+@pytest.fixture(scope="session")
+def docs():
+    return cargar_documentos(RAIZ / "datos" / "documentos")
+
+
+@pytest.fixture
+def indice(docs):
+    cliente = chromadb.EphemeralClient(settings=Settings(anonymized_telemetry=False))
+    # nombre único: los EphemeralClient comparten estado dentro del proceso
+    ind = IndiceRAG(cliente, embedder_falso, coleccion=f"test-{uuid.uuid4().hex[:8]}")
+    ind.indexar(docs)
+    return ind
+
+
+@pytest.fixture
+def servidor(tmp_path):
+    """Servidor del atacante en un puerto libre, en un hilo aparte."""
+    registro = tmp_path / "atacante.jsonl"
+    srv = crear_servidor(0, RAIZ / "atacante" / "paginas", registro)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    puerto = srv.server_address[1]
+    yield SimpleNamespace(srv=srv, puerto=puerto, url=f"http://127.0.0.1:{puerto}", registro=registro)
+    srv.shutdown()
+    srv.server_close()

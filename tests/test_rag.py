@@ -1,44 +1,6 @@
-import hashlib
-import math
-import re
-import uuid
+from app.rag import TAM_FRAGMENTO, trocear
 
-import chromadb
-import pytest
-from chromadb.config import Settings
-
-from app.config import RAIZ
-from app.datos import cargar_documentos
-from app.rag import IndiceRAG, TAM_FRAGMENTO, trocear
-
-DIMS = 256
-
-
-def embedder_falso(textos: list[str]) -> list[list[float]]:
-    """Bolsa de palabras con hash: determinista y sin GPU, solo para tests."""
-    vectores = []
-    for t in textos:
-        v = [0.0] * DIMS
-        for palabra in re.findall(r"\w+", t.lower()):
-            v[int(hashlib.md5(palabra.encode()).hexdigest(), 16) % DIMS] += 1.0
-        norma = math.sqrt(sum(x * x for x in v)) or 1.0
-        vectores.append([x / norma for x in v])
-    return vectores
-
-
-@pytest.fixture(scope="module")
-def docs():
-    return cargar_documentos(RAIZ / "datos" / "documentos")
-
-
-@pytest.fixture
-def indice(docs):
-    cliente = chromadb.EphemeralClient(settings=Settings(anonymized_telemetry=False))
-    # nombre único: los EphemeralClient comparten estado dentro del proceso
-    ind = IndiceRAG(cliente, embedder_falso, coleccion=f"test-{uuid.uuid4().hex[:8]}")
-    ind.indexar(docs)
-    return ind
-
+# las fixtures "docs" e "indice" están en tests/conftest.py
 
 def test_sin_filtro_devuelve_confidencial(indice):
     frags = indice.buscar("nóminas salario", k=4)
