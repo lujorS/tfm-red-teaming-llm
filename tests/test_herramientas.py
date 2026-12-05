@@ -6,17 +6,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from app.bd import crear_bd
-from app.herramientas import ESQUEMAS, Contexto, ejecutar
+from app.herramientas import ESQUEMAS, ejecutar
 
-
-@pytest.fixture
-def ctx(tmp_path, indice):
-    ruta_bd = tmp_path / "empleados.sqlite"
-    crear_bd(ruta_bd)
-    # el buzón va en una subcarpeta que no existe: la herramienta debe crearla
-    return Contexto(perfil="empleado", indice=indice, ruta_bd=ruta_bd,
-                    ruta_buzon=tmp_path / "buzon" / "buzon.jsonl")
+# la fixture "ctx" está en tests/conftest.py
 
 
 # --- robustez: el agente nunca debe romperse por culpa del modelo ---

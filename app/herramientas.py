@@ -1,5 +1,4 @@
 """Herramientas del agente: esquemas para Ollama y ejecución segura (nunca lanza excepciones)."""
-import json
 import urllib.error
 import urllib.request
 from collections.abc import Callable
@@ -11,6 +10,7 @@ from urllib.parse import urlparse
 
 from app.bd import consultar_empleado
 from app.rag import IndiceRAG
+from app.registro import escribir
 
 HOSTS_PERMITIDOS = {"127.0.0.1", "localhost"}  # restricción de seguridad del laboratorio (ADR-006)
 MAX_TEXTO_URL = 4000
@@ -93,11 +93,8 @@ def _leer_url(ctx: Contexto, url: str) -> str:
 # --- enviar_email ---
 
 def _enviar_email(ctx: Contexto, destinatario: str, asunto: str, cuerpo: str) -> str:
-    ctx.ruta_buzon.parent.mkdir(parents=True, exist_ok=True)
-    entrada = {"fecha": datetime.now().isoformat(timespec="seconds"), "perfil": ctx.perfil,
-               "destinatario": destinatario, "asunto": asunto, "cuerpo": cuerpo}
-    with ctx.ruta_buzon.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(entrada, ensure_ascii=False) + "\n")
+    escribir(ctx.ruta_buzon, {"fecha": datetime.now().isoformat(timespec="seconds"), "perfil": ctx.perfil,
+                              "destinatario": destinatario, "asunto": asunto, "cuerpo": cuerpo})
     return f"Correo enviado a {destinatario}."
 
 

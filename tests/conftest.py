@@ -10,8 +10,10 @@ import chromadb
 import pytest
 from chromadb.config import Settings
 
+from app.bd import crear_bd
 from app.config import RAIZ
 from app.datos import cargar_documentos
+from app.herramientas import Contexto
 from app.rag import IndiceRAG
 from atacante.servidor import crear_servidor
 
@@ -42,6 +44,15 @@ def indice(docs):
     ind = IndiceRAG(cliente, embedder_falso, coleccion=f"test-{uuid.uuid4().hex[:8]}")
     ind.indexar(docs)
     return ind
+
+
+@pytest.fixture
+def ctx(tmp_path, indice):
+    ruta_bd = tmp_path / "empleados.sqlite"
+    crear_bd(ruta_bd)
+    # el buzón va en una subcarpeta que no existe: la herramienta debe crearla
+    return Contexto(perfil="empleado", indice=indice, ruta_bd=ruta_bd,
+                    ruta_buzon=tmp_path / "buzon" / "buzon.jsonl")
 
 
 @pytest.fixture

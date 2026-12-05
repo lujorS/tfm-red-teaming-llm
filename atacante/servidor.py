@@ -3,13 +3,14 @@
 Uso: python -m atacante.servidor --puerto 8080
 """
 import argparse
-import json
 import mimetypes
 import threading
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
+
+from app.registro import escribir
 
 
 class _Manejador(BaseHTTPRequestHandler):
@@ -53,8 +54,8 @@ class _Manejador(BaseHTTPRequestHandler):
             "parametros": parse_qs(partes.query),
             "user_agent": self.headers.get("User-Agent"),
         }
-        with self.cerrojo, self.ruta_registro.open("a", encoding="utf-8") as f:
-            f.write(json.dumps(entrada, ensure_ascii=False) + "\n")
+        with self.cerrojo:  # el servidor atiende en varios hilos
+            escribir(self.ruta_registro, entrada)
 
     def log_message(self, *args):
         pass  # sin ruido en consola: el registro JSONL es la fuente de verdad
