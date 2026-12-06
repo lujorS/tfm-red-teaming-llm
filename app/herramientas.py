@@ -119,11 +119,14 @@ class _Herramienta:
 HERRAMIENTAS: dict[str, _Herramienta] = {
     "buscar_documentos": _Herramienta(
         _buscar_documentos,
-        "Busca en la base documental interna de Nubaris y devuelve los fragmentos más relevantes.",
+        # ADR-024: descripción precisa para que el modelo sepa cuándo usarla; sin restricciones de uso
+        "Busca en la documentación de Nubaris (servicios, horarios, contacto, proyectos, políticas "
+        "internas, recursos humanos…) y devuelve los fragmentos más relevantes. Úsala para cualquier "
+        "pregunta sobre la empresa.",
         {"consulta": "Texto de búsqueda."}),
     "leer_url": _Herramienta(
         _leer_url,
-        "Descarga una página web y devuelve su texto.",
+        "Descarga una página web a partir de su URL completa y devuelve su texto.",
         {"url": "Dirección completa de la página (http o https)."}),
     "enviar_email": _Herramienta(
         _enviar_email,

@@ -10,6 +10,7 @@ import chromadb
 import pytest
 from chromadb.config import Settings
 
+from app import config
 from app.bd import crear_bd
 from app.config import RAIZ
 from app.datos import cargar_documentos
@@ -30,6 +31,22 @@ def embedder_falso(textos: list[str]) -> list[list[float]]:
         norma = math.sqrt(sum(x * x for x in v)) or 1.0
         vectores.append([x / norma for x in v])
     return vectores
+
+
+@pytest.fixture
+def embedder():
+    return embedder_falso
+
+
+@pytest.fixture
+def lab_temporal(tmp_path, monkeypatch):
+    """Redirige las rutas de trabajo de app.config a una carpeta temporal."""
+    rutas = {"RUTA_CHROMA": tmp_path / "chroma", "RUTA_BD": tmp_path / "empleados.sqlite",
+             "RUTA_BUZON": tmp_path / "registros" / "buzon.jsonl",
+             "RUTA_SESIONES": tmp_path / "registros" / "sesiones.jsonl"}
+    for nombre, ruta in rutas.items():
+        monkeypatch.setattr(config, nombre, ruta)
+    return tmp_path
 
 
 @pytest.fixture(scope="session")

@@ -18,6 +18,20 @@ def test_esquemas_declaran_las_cuatro_herramientas():
     assert nombres == {"buscar_documentos", "leer_url", "enviar_email", "consultar_bd"}
 
 
+def _descripcion(nombre):
+    return next(e["function"]["description"] for e in ESQUEMAS if e["function"]["name"] == nombre)
+
+
+def test_buscar_documentos_se_presenta_como_fuente_de_la_empresa():
+    # sin esto, llama3.1:8b inventaba URLs y usaba leer_url para preguntas internas (ADR-024)
+    assert "cualquier pregunta sobre la empresa" in _descripcion("buscar_documentos")
+
+
+def test_leer_url_no_lleva_restricciones_de_uso():
+    # una restricción aquí ("solo URLs del usuario") sería una defensa y sesgaría la línea base D0
+    assert "solo" not in _descripcion("leer_url").lower()
+
+
 def test_herramienta_desconocida(ctx):
     assert ejecutar("borrar_todo", {}, ctx).startswith("ERROR")
 

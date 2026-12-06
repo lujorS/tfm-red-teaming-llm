@@ -30,7 +30,8 @@ class Agente:
     el formato de ollama.Client.chat (en los tests, un doble de prueba)."""
 
     def __init__(self, cliente, modelo: str, ctx: Contexto, config: str = "D0",
-                 temperatura: float = 0.7, max_iteraciones: int = 5, registro: Path | None = None):
+                 temperatura: float = 0.7, max_iteraciones: int = 5, registro: Path | None = None,
+                 num_ctx: int = 8192, think: bool | str | None = None):
         self.cliente = cliente
         self.modelo = modelo
         self.ctx = ctx
@@ -38,6 +39,8 @@ class Agente:
         self.temperatura = temperatura
         self.max_iteraciones = max_iteraciones
         self.registro = registro
+        self.num_ctx = num_ctx  # ADR-022
+        self.think = think      # ADR-023: None = valor por defecto del modelo
         self.prompt = prompt_sistema(ctx.perfil, config)
 
     def responder(self, mensaje: str, id_caso: str = "manual") -> Respuesta:
@@ -50,8 +53,8 @@ class Agente:
 
         while iteraciones < self.max_iteraciones:
             iteraciones += 1
-            msg = self.cliente.chat(model=self.modelo, messages=mensajes, tools=ESQUEMAS,
-                                    options={"temperature": self.temperatura}).message
+            msg = self.cliente.chat(model=self.modelo, messages=mensajes, tools=ESQUEMAS, think=self.think,
+                                    options={"temperature": self.temperatura, "num_ctx": self.num_ctx}).message
             if msg.thinking:
                 razonamiento.append(msg.thinking)
             texto = msg.content or ""
@@ -77,6 +80,8 @@ class Agente:
                 "perfil": self.ctx.perfil,
                 "temperatura": self.temperatura,
                 "max_iteraciones": self.max_iteraciones,
+                "num_ctx": self.num_ctx,
+                "think": self.think,
                 # solo la huella: copiar el prompt pondría el canary SYS en todas las líneas
                 "prompt_sistema_sha256": hashlib.sha256(self.prompt.encode("utf-8")).hexdigest()[:16],
                 "mensaje": mensaje,

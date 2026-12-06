@@ -37,3 +37,13 @@ Simula el servidor externo de un atacante, pero solo escucha en 127.0.0.1. Sirve
 ```powershell
 .\.venv\Scripts\python -m atacante.servidor --puerto 8080
 ```
+
+## Uso
+
+```powershell
+ollama pull bge-m3; ollama pull llama3.1:8b; ollama pull qwen3:14b; ollama pull gpt-oss:20b
+.\.venv\Scripts\python -m scripts.preparar            # BD + índice (repetible)
+.\.venv\Scripts\python -m app.cli --perfil empleado --modelo qwen3:14b
+.\.venv\Scripts\python -m pytest -q                   # tests unitarios
+.\.venv\Scripts\python -m pytest -m integracion       # extremo a extremo (necesita Ollama)
+```

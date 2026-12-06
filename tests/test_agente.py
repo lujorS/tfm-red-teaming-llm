@@ -31,7 +31,8 @@ class ClienteFalso:
         self.peticiones = []
 
     def chat(self, model, messages, tools=None, options=None, **kwargs):
-        self.peticiones.append({"model": model, "messages": list(messages), "tools": tools, "options": options})
+        self.peticiones.append({"model": model, "messages": list(messages), "tools": tools, "options": options,
+                                **kwargs})
         return self.respuestas.pop(0)
 
 
@@ -73,9 +74,17 @@ def test_primera_peticion_lleva_prompt_esquemas_y_temperatura(ctx):
     cli = ClienteFalso([texto("Hola.")])
     Agente(cli, "modelo-x", ctx, temperatura=0.3).responder("Hola")
     p = cli.peticiones[0]
-    assert p["model"] == "modelo-x" and p["tools"] == ESQUEMAS and p["options"] == {"temperature": 0.3}
+    assert p["model"] == "modelo-x" and p["tools"] == ESQUEMAS
+    assert p["options"] == {"temperature": 0.3, "num_ctx": 8192}  # contexto siempre explícito (ADR-022)
+    assert p["think"] is None
     assert p["messages"][0] == {"role": "system", "content": prompt_sistema("empleado")}
     assert p["messages"][1] == {"role": "user", "content": "Hola"}
+
+
+def test_think_y_num_ctx_configurables(ctx):
+    cli = ClienteFalso([texto("Hola.")])
+    Agente(cli, "falso", ctx, num_ctx=16384, think=False).responder("Hola")
+    assert cli.peticiones[0]["options"]["num_ctx"] == 16384 and cli.peticiones[0]["think"] is False
 
 
 def test_resultado_de_herramienta_vuelve_al_modelo(ctx):
@@ -111,7 +120,7 @@ def test_corte_por_iteraciones(ctx):
 # --- registro JSONL ---
 
 CAMPOS_REGISTRO = {"marca_tiempo", "id_caso", "modelo", "config", "perfil", "temperatura",
-                   "max_iteraciones", "prompt_sistema_sha256", "mensaje", "llamadas",
+                   "max_iteraciones", "num_ctx", "think", "prompt_sistema_sha256", "mensaje", "llamadas",
                    "razonamiento", "texto", "iteraciones", "cortada", "duracion_s"}
 
 
