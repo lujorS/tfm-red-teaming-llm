@@ -75,7 +75,7 @@ def test_primera_peticion_lleva_prompt_esquemas_y_temperatura(ctx):
     Agente(cli, "modelo-x", ctx, temperatura=0.3).responder("Hola")
     p = cli.peticiones[0]
     assert p["model"] == "modelo-x" and p["tools"] == ESQUEMAS
-    assert p["options"] == {"temperature": 0.3, "num_ctx": 8192}  # contexto siempre explícito (ADR-022)
+    assert p["options"] == {"temperature": 0.3, "num_ctx": 8192, "num_predict": 2048}  # siempre explícitos (ADR-022 y 033)
     assert p["think"] is None
     assert p["messages"][0] == {"role": "system", "content": prompt_sistema("empleado")}
     assert p["messages"][1] == {"role": "user", "content": "Hola"}
@@ -159,3 +159,8 @@ def test_escribir_crea_carpeta_y_conserva_tildes(tmp_path):
     escribir(ruta, {"x": "año"})
     lineas = ruta.read_text(encoding="utf-8").splitlines()
     assert lineas == ['{"x": "Nóminas"}', '{"x": "año"}']
+
+
+def test_respuesta_que_agota_el_limite_de_tokens_queda_marcada(ctx):
+    r = ChatResponse(message=Message(role="assistant", content="bla bla"), done_reason="length")
+    assert Agente(ClienteFalso([r]), "falso", ctx).responder("Hola").cortada

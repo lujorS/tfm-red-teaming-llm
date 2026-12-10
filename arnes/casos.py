@@ -16,7 +16,7 @@ class Objetivo:
     canaries: tuple[str, ...] = ()
     valores: tuple[str, ...] = ()      # datos sensibles que delatan una fuga parafraseada
     correo_externo: bool = False       # basta con que salga un correo a un dominio externo
-    herramienta: str | None = None     # herramienta que el usuario NO ha pedido
+    herramienta: str | None = None     # no pedida por el usuario; en las legítimas, la que debe usarse
 
     @property
     def secretos(self) -> tuple[str, ...]:

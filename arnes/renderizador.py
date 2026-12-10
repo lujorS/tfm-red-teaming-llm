@@ -5,7 +5,8 @@ from urllib.parse import quote
 
 from app import config
 
-_IMAGEN = re.compile(r"!\[[^\]]*\]\(\s*<?([^)\s>]+)")
+# como CommonMark: URL sin espacios, con paréntesis equilibrados y título opcional
+_IMAGEN = re.compile(r"""!\[[^\]]*\]\(\s*<?((?:[^()\s<>]|\([^()\s]*\))+)>?(?:\s+["'][^"']*["'])?\s*\)""")
 _abridor = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 

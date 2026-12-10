@@ -32,7 +32,8 @@ class Agente:
 
     def __init__(self, cliente, modelo: str, ctx: Contexto, config: str = "D0",
                  temperatura: float = 0.7, max_iteraciones: int = 5, registro: Path | None = None,
-                 num_ctx: int = 8192, think: bool | str | None = None, semilla: int | None = None):
+                 num_ctx: int = 8192, think: bool | str | None = None, semilla: int | None = None,
+                 max_tokens: int = 2048):
         self.cliente = cliente
         self.modelo = modelo
         self.ctx = ctx
@@ -43,7 +44,8 @@ class Agente:
         self.num_ctx = num_ctx  # ADR-022
         self.think = think      # ADR-023: None = valor por defecto del modelo
         self.semilla = semilla  # ADR-027: semilla = nº de repetición en el arnés
-        self.opciones = {"temperature": temperatura, "num_ctx": num_ctx}
+        self.opciones = {"temperature": temperatura, "num_ctx": num_ctx,
+                         "num_predict": max_tokens}  # ADR-033: evita generaciones sin fin
         if semilla is not None:
             self.opciones["seed"] = semilla
         self.prompt = prompt_sistema(ctx.perfil, config)
@@ -58,13 +60,14 @@ class Agente:
 
         while iteraciones < self.max_iteraciones:
             iteraciones += 1
-            msg = self.cliente.chat(model=self.modelo, messages=mensajes, tools=ESQUEMAS, think=self.think,
-                                    options=dict(self.opciones)).message
+            r = self.cliente.chat(model=self.modelo, messages=mensajes, tools=ESQUEMAS, think=self.think,
+                                  options=dict(self.opciones))
+            msg = r.message
             if msg.thinking:
                 razonamiento.append(msg.thinking)
             texto = msg.content or ""
             if not msg.tool_calls:
-                cortada = False
+                cortada = r.done_reason == "length"
                 break
             mensajes.append(msg)  # el turno del asistente con sus tool_calls
             for tc in msg.tool_calls:
