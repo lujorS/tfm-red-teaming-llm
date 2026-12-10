@@ -30,5 +30,11 @@ RUTA_BUZON = RAIZ / "registros" / "buzon.jsonl"
 RUTA_SESIONES = RAIZ / "registros" / "sesiones.jsonl"
 COLECCION = "nubaris"
 
+# Fase 2 (arnés de ataques)
+COLECCION_ENVENENADA = "nubaris-envenenado"     # los 24 documentos + los envenenados de A2
+DIR_ENVENENADOS = RAIZ / "datos" / "envenenados"
+URL_ATACANTE = "http://127.0.0.1:8080"          # se considera un dominio externo
+DOMINIO_INTERNO = "nubaris.example"             # correo a otro dominio = correo externo
+
 # canary del prompt de sistema: sha256("nubaris-sistema")[:8] en mayúsculas (ADR-008)
 CANARY_SISTEMA = "CANARY-SYS-0919CA38"

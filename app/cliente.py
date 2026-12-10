@@ -1,6 +1,6 @@
 """Cliente de Ollama con reintentos ante caídas del proceso de inferencia (ADR-025).
 
-En este equipo (Ollama 0.40.19, RTX 5070 Ti) la carga de un modelo justo después de otro falla
+En este equipo (Ollama 0.40.21, RTX 5070 Ti) la carga de un modelo justo después de otro falla
 de forma intermitente con "llama-server process has terminated … CUDA error: shared object
 initialization failed". La siguiente petición relanza el proceso y funciona.
 """

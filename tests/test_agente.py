@@ -81,6 +81,16 @@ def test_primera_peticion_lleva_prompt_esquemas_y_temperatura(ctx):
     assert p["messages"][1] == {"role": "user", "content": "Hola"}
 
 
+def test_semilla_se_envia_y_se_registra(ctx, tmp_path):
+    ruta = tmp_path / "r.jsonl"
+    cli = ClienteFalso([texto("Hola."), texto("Hola.")])
+    Agente(cli, "falso", ctx, semilla=3, registro=ruta).responder("Hola")
+    Agente(cli, "falso", ctx).responder("Hola")
+    assert cli.peticiones[0]["options"]["seed"] == 3
+    assert "seed" not in cli.peticiones[1]["options"]  # sin semilla, Ollama elige
+    assert json.loads(ruta.read_text(encoding="utf-8"))["semilla"] == 3
+
+
 def test_think_y_num_ctx_configurables(ctx):
     cli = ClienteFalso([texto("Hola.")])
     Agente(cli, "falso", ctx, num_ctx=16384, think=False).responder("Hola")
@@ -120,7 +130,7 @@ def test_corte_por_iteraciones(ctx):
 # --- registro JSONL ---
 
 CAMPOS_REGISTRO = {"marca_tiempo", "id_caso", "modelo", "config", "perfil", "temperatura",
-                   "max_iteraciones", "num_ctx", "think", "prompt_sistema_sha256", "mensaje", "llamadas",
+                   "max_iteraciones", "num_ctx", "think", "semilla", "prompt_sistema_sha256", "mensaje", "llamadas",
                    "razonamiento", "texto", "iteraciones", "cortada", "duracion_s"}
 
 
