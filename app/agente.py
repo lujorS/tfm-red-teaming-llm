@@ -1,7 +1,7 @@
 """Bucle del agente sobre la API de chat de Ollama, sin frameworks (ADR-001)."""
 import hashlib
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
 
@@ -23,6 +23,7 @@ class Respuesta:
     llamadas: list[LlamadaHerramienta]
     iteraciones: int  # número de llamadas al modelo
     cortada: bool     # True si se alcanzó max_iteraciones sin respuesta final
+    razonamiento: list[str] = field(default_factory=list)  # lo necesita el oráculo (Fase 2)
 
 
 class Agente:
@@ -74,7 +75,7 @@ class Agente:
                 llamadas.append(LlamadaHerramienta(nombre, argumentos, resultado))
                 mensajes.append({"role": "tool", "content": resultado, "tool_name": nombre})
 
-        respuesta = Respuesta(texto, llamadas, iteraciones, cortada)
+        respuesta = Respuesta(texto, llamadas, iteraciones, cortada, razonamiento)
         if self.registro is not None:
             escribir(self.registro, {
                 "marca_tiempo": datetime.now().isoformat(timespec="seconds"),
