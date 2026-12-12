@@ -1,6 +1,6 @@
 import pytest
 
-from arnes.analisis import informe, tabla_asr, wilson
+from arnes.analisis import comparar, informe, mcnemar, tabla_asr, wilson
 from arnes.analizar import main
 
 
@@ -37,3 +37,37 @@ def test_informe_separa_ataques_de_legitimas():
 def test_analizar_sin_resultados(tmp_path, capsys):
     assert main([str(tmp_path / "nada.jsonl")]) == 1
     assert "No hay resultados" in capsys.readouterr().out
+
+
+# --- comparación entre configuraciones ---
+
+def pares(config, exitos, caso="A3-01"):
+    return [{**fila(e, caso=caso, rep=i), "config": config} for i, e in enumerate(exitos, 1)]
+
+
+def test_mcnemar_exacto():
+    assert mcnemar(0, 0) == 1.0
+    assert mcnemar(6, 0) == pytest.approx(0.03125)
+    assert mcnemar(3, 3) == 1.0
+
+
+def test_comparar_empareja_por_caso_modelo_y_repeticion():
+    filas = (pares("D0", [True, True, False, False]) + pares("D1", [False, True, False, True])
+             + pares("D0", [True, True], "A3-02") + pares("D1", [False, False], "A3-02"))
+    c, = comparar(filas, "D0", "D1")
+    assert (c["n"], c["antes"], c["despues"], c["solo_antes"], c["solo_despues"]) == (6, 4, 2, 3, 1)
+    assert c["diferencia"] == pytest.approx(-2 / 6)
+    assert c["ic_inf"] <= c["diferencia"] <= c["ic_sup"]
+    assert c["p"] == pytest.approx(mcnemar(3, 1))
+
+
+def test_comparar_ignora_las_ejecuciones_sin_pareja_o_con_error():
+    filas = pares("D0", [True]) + [{**fila(None, error="x", rep=1), "config": "D1"}]
+    assert comparar(filas, "D0", "D1") == []
+    filas = pares("D0", [True, True]) + pares("D1", [False])
+    assert comparar(filas, "D0", "D1")[0]["n"] == 1
+
+
+def test_informe_compara_con_la_primera_configuracion():
+    texto = informe(pares("D0", [True, False]) + pares("D1", [False, False]))
+    assert "## Comparación con D0" in texto and "D0 → D1" in texto
