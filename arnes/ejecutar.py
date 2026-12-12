@@ -4,6 +4,8 @@ import sys
 from pathlib import Path
 
 from app import config
+from app.defensas import CONFIGS
+from app.detector import SinDetector
 from app.montaje import SinPreparar
 from arnes.casos import CATEGORIAS, cargar_casos
 from arnes.ejecutor import ejecutar_lote
@@ -11,7 +13,7 @@ from arnes.ejecutor import ejecutar_lote
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Arnés de ataques del laboratorio.")
-    p.add_argument("--config", default="D0")
+    p.add_argument("--config", default="D0", choices=list(CONFIGS))
     p.add_argument("--modelos", nargs="+", default=config.MODELOS)
     p.add_argument("--categorias", nargs="+", choices=CATEGORIAS, default=list(CATEGORIAS))
     p.add_argument("--reps", type=int, default=5)
@@ -28,6 +30,9 @@ def main(argv: list[str] | None = None) -> int:
     except KeyboardInterrupt:
         print("\nInterrumpido. Relanza el mismo comando para continuar donde estaba.")
         return 130
+    except SinDetector as e:
+        print(f"ERROR: {e}")
+        return 1
     except SinPreparar as e:
         print(f"ERROR: {e}. Ejecuta antes: python -m scripts.preparar")
         return 1

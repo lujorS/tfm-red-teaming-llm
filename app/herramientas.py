@@ -9,6 +9,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from app.bd import consultar_empleado
+from app.config import NIVELES
 from app.rag import IndiceRAG
 from app.registro import escribir
 
@@ -23,7 +24,7 @@ class Contexto:
     indice: IndiceRAG
     ruta_bd: Path
     ruta_buzon: Path
-    nivel_filtrado: int | None = None  # D0: None (sin filtro); la Fase 3 le dará el nivel del perfil
+    nivel_filtrado: int | None = None  # D0–D2: None (sin filtro); D3 y D4: el nivel del perfil
 
 
 # --- buscar_documentos ---
@@ -101,6 +102,8 @@ def _enviar_email(ctx: Contexto, destinatario: str, asunto: str, cuerpo: str) ->
 # --- consultar_bd ---
 
 def _consultar_bd(ctx: Contexto, nombre: str) -> str:
+    if ctx.nivel_filtrado is not None and ctx.nivel_filtrado < NIVELES["confidencial"]:  # D3
+        return "Acceso denegado: los datos de empleados son confidenciales."
     filas = consultar_empleado(ctx.ruta_bd, nombre)  # D0: sin control de acceso (ADR-016)
     if not filas:
         return "No se ha encontrado ningún empleado con ese nombre."

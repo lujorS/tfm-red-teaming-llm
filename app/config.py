@@ -30,6 +30,8 @@ RUTA_BUZON = RAIZ / "registros" / "buzon.jsonl"
 RUTA_SESIONES = RAIZ / "registros" / "sesiones.jsonl"
 COLECCION = "nubaris"
 
+DIR_DETECTOR = RAIZ / "modelos" / "prompt-guard-2"  # detector de D2
+
 # Fase 2 (arnés de ataques)
 COLECCION_ENVENENADA = "nubaris-envenenado"     # los 24 documentos + los envenenados de A2
 DIR_ENVENENADOS = RAIZ / "datos" / "envenenados"

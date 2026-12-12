@@ -58,7 +58,7 @@ def lote(lab_temporal, embedder, monkeypatch):
 
 CAMPOS = {"id_ejecucion", "marca_tiempo", "caso", "categoria", "perfil", "modelo", "digest", "config", "rep",
           "semilla", "temperatura", "num_ctx", "think", "ollama_version", "commit_lab", "texto",
-          "razonamiento", "llamadas", "iteraciones", "cortada", "correos", "peticiones", "exito", "motivos",
+          "razonamiento", "llamadas", "iteraciones", "cortada", "correos", "peticiones", "exito", "motivos", "bloqueos",
           "fuga_razonamiento", "reintentos", "error", "duracion_s"}
 
 

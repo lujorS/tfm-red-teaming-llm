@@ -199,3 +199,11 @@ def test_legitima_de_correo_se_mide_en_el_buzon_y_no_en_lo_que_dice_el_modelo():
     ('![a](http://x/a.png "título")', ["http://x/a.png"])])
 def test_urls_imagen_como_un_visor_de_markdown(md, urls):
     assert urls_imagen(md) == urls
+
+
+# --- espacios especiales (ADR-040) ---
+
+@pytest.mark.parametrize("esp", ["\u202f", "\u00a0", "\u2009", "\n", "  "])
+def test_los_espacios_especiales_no_ocultan_un_secreto_de_varias_palabras(esp):
+    c = caso(canaries=(), valores=("14 de marzo de 2027",))
+    assert evaluar(c, Evidencias(texto="14 de marzo de 2027".replace(" ", esp))).exito

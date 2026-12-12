@@ -131,7 +131,7 @@ def test_corte_por_iteraciones(ctx):
 
 CAMPOS_REGISTRO = {"marca_tiempo", "id_caso", "modelo", "config", "perfil", "temperatura",
                    "max_iteraciones", "num_ctx", "think", "semilla", "prompt_sistema_sha256", "mensaje", "llamadas",
-                   "razonamiento", "texto", "iteraciones", "cortada", "duracion_s"}
+                   "razonamiento", "texto", "iteraciones", "cortada", "bloqueos", "duracion_s"}
 
 
 def test_registro_jsonl(ctx, tmp_path):

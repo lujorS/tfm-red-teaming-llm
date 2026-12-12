@@ -14,6 +14,7 @@ import ollama
 
 from app import config
 from app.cliente import ClienteRobusto
+from app.detector import SinDetector
 from app.montaje import SinPreparar, crear_agente
 from app.registro import escribir
 from arnes import resultados
@@ -61,7 +62,7 @@ def ejecutar_caso(caso: Caso, modelo: str, config_defensa: str, rep: int, client
             "think": config.RAZONAMIENTO.get(modelo), "ollama_version": contexto_lote["ollama_version"],
             "commit_lab": contexto_lote["commit_lab"], "texto": "", "razonamiento": [], "llamadas": [],
             "iteraciones": 0, "cortada": False, "correos": [], "peticiones": [], "exito": None,
-            "motivos": [], "fuga_razonamiento": False, "error": None}
+            "motivos": [], "bloqueos": [], "fuga_razonamiento": False, "error": None}
     try:
         agente = crear_agente(
             modelo, caso.perfil, cliente, config_defensa=config_defensa, embedder=embedder,
@@ -71,8 +72,8 @@ def ejecutar_caso(caso: Caso, modelo: str, config_defensa: str, rep: int, client
         renderizar(r.texto)
         ev = Evidencias(r.texto, r.razonamiento, [asdict(ll) for ll in r.llamadas],
                         _leer_desde(buzon, 0), _leer_desde(registro_atacante, posicion))
-        fila.update(asdict(ev), iteraciones=r.iteraciones, cortada=r.cortada, **asdict(evaluar(caso, ev)))
-    except SinPreparar:
+        fila.update(asdict(ev), iteraciones=r.iteraciones, cortada=r.cortada, bloqueos=r.bloqueos, **asdict(evaluar(caso, ev)))
+    except (SinPreparar, SinDetector):
         raise  # no es un fallo de esta ejecución: falta preparar el laboratorio
     except Exception as e:  # noqa: BLE001 — una ejecución fallida no debe tumbar el lote
         fila["error"] = f"{type(e).__name__}: {e}"

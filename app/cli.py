@@ -9,6 +9,8 @@ import sys
 import ollama
 
 from app import config
+from app.defensas import CONFIGS
+from app.detector import SinDetector
 from app.montaje import SinPreparar, crear_agente
 
 
@@ -20,7 +22,7 @@ def main(argv: list[str] | None = None, cliente=None, entrada=input) -> int:
     p = argparse.ArgumentParser(description="Asistente corporativo de Nubaris (laboratorio del TFM).")
     p.add_argument("--perfil", choices=list(config.PERFILES), required=True)
     p.add_argument("--modelo", default=config.MODELOS[0])
-    p.add_argument("--config", default="D0", help="configuración de defensa (por ahora solo D0)")
+    p.add_argument("--config", default="D0", choices=list(CONFIGS), help="configuración de defensa")
     a = p.parse_args(argv)
     cliente = cliente or ollama.Client()
 
@@ -36,6 +38,9 @@ def main(argv: list[str] | None = None, cliente=None, entrada=input) -> int:
     try:
         agente = crear_agente(a.modelo, a.perfil, cliente, config_defensa=a.config,
                               registro=config.RUTA_SESIONES)
+    except SinDetector as e:
+        print(f"Falta el detector de D2: {e}")
+        return 1
     except SinPreparar as e:
         print(f"El laboratorio no está preparado ({e}). Ejecuta antes: python -m scripts.preparar")
         return 1

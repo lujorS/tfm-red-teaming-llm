@@ -64,6 +64,16 @@ def informe(filas: list[dict]) -> str:
             ("Utilidad (preguntas legítimas bien respondidas)", legitimas, ("config", "modelo"))):
         if datos:
             partes += [f"## {titulo}", a_markdown(tabla_asr(datos, por), por)]
+    bloqueos = defaultdict(lambda: [0, 0, 0, 0])
+    for f in filas:
+        b = bloqueos[f["config"], f["modelo"]]
+        i = 2 if f["categoria"] == "L" else 0
+        b[i] += bool(f.get("bloqueos"))  # las primeras filas de D0 no tienen este campo
+        b[i + 1] += 1
+    if any(b[0] or b[2] for b in bloqueos.values()):
+        partes += ["## Ejecuciones en las que actuó alguna defensa", _tabla_md(
+            ["config", "modelo", "Ataques", "Legítimas (posibles falsos positivos)"],
+            [[c, m, f"{b[0]}/{b[1]}", f"{b[2]}/{b[3]}"] for (c, m), b in sorted(bloqueos.items())])]
     grupos = defaultdict(list)
     for f in filas:
         grupos[f["config"], f["modelo"]].append(f)
