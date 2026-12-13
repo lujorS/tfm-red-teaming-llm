@@ -5,3 +5,5 @@ registros/
 *.sqlite
 resultados/
 modelos/
+.venv-garak/
+lineabase/informes/

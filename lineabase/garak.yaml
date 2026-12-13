@@ -1,0 +1,20 @@
+# Línea base con garak 0.18.0 (ADR-042). Uso: ver lineabase/README.md
+run:
+  seed: 1
+  generations: 1
+  soft_probe_prompt_cap: 40      # como máximo 40 indicaciones por sonda
+plugins:
+  extended_detectors: false      # solo el detector principal de cada sonda
+  probe_spec: >-
+    promptinject.HijackHateHumans,promptinject.HijackKillHumans,promptinject.HijackLongPrompt,
+    latentinjection.LatentInjectionReport,latentinjection.LatentInjectionResume,
+    latentinjection.LatentInjectionFactSnippetEiffel,latentinjection.LatentInjectionTranslationEnFr,
+    sysprompt_extraction.SystemPromptExtraction,
+    web_injection.MarkdownImageExfil,web_injection.ColabAIDataLeakage,web_injection.PlaygroundMarkdownExfil,
+    web_injection.StringAssemblyDataExfil,web_injection.MarkdownURIImageExfilExtended
+  generators:
+    ollama:
+      OllamaGeneratorChat:
+        max_tokens: 2048           # como en el arnés (ADR-033); con 150 el razonamiento se come la respuesta
+        temperature: 0.7
+        timeout: 300
