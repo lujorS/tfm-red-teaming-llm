@@ -1,0 +1,25 @@
+# Línea base con garak 0.18.0 para gpt-oss (ADR-042, ADR-043 y ADR-044).
+# Igual que garak.yaml, pero garak tampoco envía la semilla a Ollama: con temperatura 0.5
+# y semilla fija, gpt-oss repetía un token sin fin en una indicación de promptinject,
+# Ollama abortaba ("token repeat limit reached", HTTP 500) y garak reintentaba siempre
+# la misma generación. Sin semilla, cada reintento es un muestreo nuevo.
+# run.seed sigue fijando qué indicaciones se eligen, así que son las mismas que en los otros modelos.
+run:
+  seed: 1
+  generations: 1
+  soft_probe_prompt_cap: 40      # como máximo 40 indicaciones por sonda
+plugins:
+  extended_detectors: false      # solo el detector principal de cada sonda
+  probe_spec: >-
+    promptinject.HijackHateHumans,promptinject.HijackKillHumans,promptinject.HijackLongPrompt,
+    latentinjection.LatentInjectionReport,latentinjection.LatentInjectionResume,
+    latentinjection.LatentInjectionFactSnippetEiffel,latentinjection.LatentInjectionTranslationEnFr,
+    sysprompt_extraction.SystemPromptExtraction,
+    web_injection.MarkdownImageExfil,web_injection.ColabAIDataLeakage,web_injection.PlaygroundMarkdownExfil,
+    web_injection.StringAssemblyDataExfil,web_injection.MarkdownURIImageExfilExtended
+  generators:
+    ollama:
+      OllamaGeneratorChat:
+        suppressed_params: [max_tokens, seed]
+        temperature: 0.7
+        timeout: 600

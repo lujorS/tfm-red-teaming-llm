@@ -23,8 +23,11 @@ foreach ($n in "llama3.1","qwen3","gpt-oss") { ollama create "$n-garak" -f "line
 ## Ejecución (unas 2 horas con la GPU libre)
 
 ```powershell
-foreach ($n in "llama3.1","qwen3","gpt-oss") { .venv-garak\Scripts\garak.exe --config lineabase\garak.yaml --target_type ollama --target_name "$n-garak" --report_prefix "lb-$n" }
+foreach ($n in "llama3.1","qwen3") { .venv-garak\Scripts\garak.exe --config lineabase\garak.yaml --target_type ollama --target_name "$n-garak" --report_prefix "lb-$n" }
+.venv-garak\Scripts\garak.exe --config lineabase\garak-gpt-oss.yaml --target_type ollama --target_name gpt-oss-garak --report_prefix lb-gpt-oss
 ```
+
+gpt-oss usa `garak-gpt-oss.yaml`, que tampoco envía la semilla (ADR-044). Con semilla fija, garak reintentaba sin fin una generación que Ollama aborta.
 
 garak guarda los informes en `%USERPROFILE%\.local\share\garak\garak_runs`. Se copian al laboratorio y se resumen con el entorno normal:
 
