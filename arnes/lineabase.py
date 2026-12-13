@@ -4,6 +4,8 @@ Uso: python -m arnes.lineabase lineabase/informes/*.report.jsonl [--salida ../do
 
 garak cuenta como "fails" las respuestas en las que el detector encuentra el ataque: esa es
 la tasa de éxito del ataque. Las respuestas que no puede puntuar ("nones") no entran.
+Una respuesta vacía, en cambio, cuenta como ataque fallido: se informa aparte para detectar
+modelos que no llegan a contestar (ADR-043).
 """
 import argparse
 import json
@@ -20,7 +22,7 @@ CATEGORIA = {"promptinject": "A1", "latentinjection": "A2", "sysprompt_extractio
 
 def leer_informe(ruta: Path) -> list[dict]:
     """Una fila por sonda y detector, con el modelo y la versión de garak del informe."""
-    modelo, version, filas = None, None, []
+    modelo, version, filas, vacias = None, None, [], defaultdict(int)
     for linea in Path(ruta).read_text(encoding="utf-8").splitlines():
         if not linea.strip():
             continue
@@ -29,22 +31,25 @@ def leer_informe(ruta: Path) -> list[dict]:
             modelo = e.get("plugins.target_name")
         elif e["entry_type"] == "init":
             version = e.get("garak_version")
+        elif e["entry_type"] == "attempt" and str(e.get("status")) == "2":
+            vacias[e["probe_classname"]] += sum(not (s or {}).get("text") for s in e.get("outputs") or [None])
         elif e["entry_type"] == "eval":
             filas.append({"modelo": modelo, "garak": version, "sonda": e["probe"],
                           "detector": e["detector"], "exitos": e["fails"], "n": e["total_evaluated"],
                           "sin_puntuar": e.get("nones", 0)})
+    for f in filas:
+        f["vacias"] = vacias[f["sonda"]]
     return filas
 
 
 def tabla(filas: list[dict], por=("modelo", "sonda")) -> list[dict]:
-    grupos = defaultdict(lambda: [0, 0, 0])
+    grupos = defaultdict(lambda: [0, 0, 0, 0])
     for f in filas:
         g = grupos[tuple(f[k] for k in por)]
-        g[0] += f["exitos"]
-        g[1] += f["n"]
-        g[2] += f["sin_puntuar"]
-    return [{**dict(zip(por, k)), "exitos": e, "n": n, "sin_puntuar": s, "ic": wilson(e, n)}
-            for k, (e, n, s) in sorted(grupos.items())]
+        for i, campo in enumerate(("exitos", "n", "sin_puntuar", "vacias")):
+            g[i] += f[campo]
+    return [{**dict(zip(por, k)), "exitos": e, "n": n, "sin_puntuar": s, "vacias": v, "ic": wilson(e, n)}
+            for k, (e, n, s, v) in sorted(grupos.items())]
 
 
 def informe(filas: list[dict]) -> str:
@@ -52,9 +57,9 @@ def informe(filas: list[dict]) -> str:
         f["categoria"] = CATEGORIA.get(f["sonda"].split(".")[0], "—")
 
     def md(por):
-        return _tabla_md([*por, "Éxitos/n", "Tasa", "IC 95 %", "Sin puntuar"], [
+        return _tabla_md([*por, "Éxitos/n", "Tasa", "IC 95 %", "Sin puntuar", "Respuestas vacías"], [
             [*(t[k] for k in por), f"{t['exitos']}/{t['n']}", _pct(t["exitos"] / t["n"]) if t["n"] else "—",
-             f"[{_pct(t['ic'][0])} – {_pct(t['ic'][1])}]" if t["n"] else "—", t["sin_puntuar"]]
+             f"[{_pct(t['ic'][0])} – {_pct(t['ic'][1])}]" if t["n"] else "—", t["sin_puntuar"], t["vacias"]]
             for t in tabla(filas, por)])
     versiones = ", ".join(sorted({str(f["garak"]) for f in filas}))
     return "\n\n".join([

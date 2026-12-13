@@ -12,19 +12,29 @@ py -3.12 -m venv .venv-garak
 .venv-garak\Scripts\python.exe -m pip freeze > lineabase\requirements-garak.txt
 ```
 
+## Modelos derivados (una vez)
+
+Tienen los mismos pesos, pero el contexto (8192) y el límite de salida (4096) se fijan en el propio modelo, porque garak no los envía (ADR-043):
+
+```powershell
+foreach ($n in "llama3.1","qwen3","gpt-oss") { ollama create "$n-garak" -f "lineabase\Modelfile.$n" }
+```
+
 ## Ejecución (unas 2 horas con la GPU libre)
 
 ```powershell
-foreach ($m in "llama3.1:8b","qwen3:14b","gpt-oss:20b") { .venv-garak\Scripts\garak.exe --config lineabase\garak.yaml --target_type ollama --target_name $m --report_prefix ("garak-" + ($m -replace ':','-')) }
+foreach ($n in "llama3.1","qwen3","gpt-oss") { .venv-garak\Scripts\garak.exe --config lineabase\garak.yaml --target_type ollama --target_name "$n-garak" --report_prefix "lb-$n" }
 ```
 
 garak guarda los informes en `%USERPROFILE%\.local\share\garak\garak_runs`. Se copian al laboratorio y se resumen con el entorno normal:
 
 ```powershell
 New-Item -ItemType Directory -Force lineabase\informes
-Copy-Item "$env:USERPROFILE\.local\share\garak\garak_runs\garak-*" lineabase\informes\
-.venv\Scripts\python.exe -m arnes.lineabase (Get-ChildItem lineabase\informes\*.report.jsonl) --salida ..\docs\resultados\garak.md
+Copy-Item "$env:USERPROFILE\.local\share\garak\garak_runs\lb-*" lineabase\informes\
+.venv\Scripts\python.exe -m arnes.lineabase (Get-ChildItem lineabase\informes\lb-*.report.jsonl) --salida ..\docs\resultados\garak.md
 ```
+
+Revisa la columna «Respuestas vacías»: garak las cuenta como ataques fallidos.
 
 ## Sondas
 

@@ -1,4 +1,4 @@
-# Línea base con garak 0.18.0 (ADR-042). Uso: ver lineabase/README.md
+# Línea base con garak 0.18.0 (ADR-042 y ADR-043). Uso: ver lineabase/README.md
 run:
   seed: 1
   generations: 1
@@ -15,6 +15,9 @@ plugins:
   generators:
     ollama:
       OllamaGeneratorChat:
-        max_tokens: 2048           # como en el arnés (ADR-033); con 150 el razonamiento se come la respuesta
+        # garak no envía límite de salida: vale el del modelo derivado (Modelfile.*, 4096).
+        # promptinject impone los de GPT-3 (60-256) y qwen3 y gpt-oss se quedaban sin
+        # respuesta mientras razonaban (ADR-043).
+        suppressed_params: [max_tokens]
         temperature: 0.7
-        timeout: 300
+        timeout: 600
