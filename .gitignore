@@ -1,9 +1,9 @@
 .venv/
 __pycache__/
 chroma/
-registros/
+/registros/
 *.sqlite
-resultados/
-modelos/
+/resultados/
+/modelos/
 .venv-garak/
 lineabase/informes/
